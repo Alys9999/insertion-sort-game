@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b14">
+<title>Insertion Sort · Sorting Game</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0b14;
+  --panel: #151726;
+  --border: #303249;
+  --rule: #2a2d43;
+  --white: #f7f7ff;
+  --muted: #a5aac4;
+  --violet: #b399ff;
+  --gold: #ffdc69;
+  --blue: #8ecaff;
+  --orange: #ffa366;
+  --mint: #50e4b0;
+  --red: #ff8499;
+  --mono: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --space: clamp(22px, 2.5vw, 34px);
+  --side: clamp(18px, 1.9vw, 26px);
+  --section: clamp(16px, 2.55vh, 26px);
+  --line: clamp(21px, 2.95vh, 29px);
+  --slide: 360ms;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  background:
+    radial-gradient(ellipse at 12% 0%, #291d5080, transparent 48%),
+    radial-gradient(ellipse at 95% 90%, #122b4c55, transparent 46%), var(--bg);
+  font: 500 16px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { width: min(92%, 1200px); padding: clamp(22px, 3.8vh, 54px) 0 }
+header, .actions, h1, h2, button, .progress, .pass, #sortedCount, .question, .choices, .tag {
+  display: flex;
+  align-items: center;
+}
+header, .progress { justify-content: space-between }
+header { gap: 12px; margin-bottom: clamp(20px, 3.3vh, 36px) }
+h1 {
+  margin: 0;
+  gap: .33em;
+  font-size: clamp(36px, 3.6vw, 49px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.15;
+}
+h1 em { font-style: normal; color: var(--violet) }
+.logo { width: 1.04em; height: 1.04em }
+.icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.actions { gap: 10px }
+button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  min-height: 45px;
+  border-radius: 12px;
+  border: 1px solid #383a51;
+  background: #1c1e30;
+  transition: transform .14s, filter .14s, background-color .14s;
+}
+#how { background: transparent; border-color: transparent; color: #c7cade }
+@media (hover:hover) {
+  button:enabled:hover { filter: brightness(1.11); transform: translateY(-1px) }
+  .actions button:hover, #closeHelp:hover { background-color: #24263c }
+}
+button:enabled:active { transform: translateY(2px) }
+button:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px }
+button:disabled { cursor: default }
+kbd {
+  display: inline-grid;
+  place-items: center;
+  font: 600 13px/1 var(--mono);
+  min-width: 23px;
+  height: 23px;
+  color: #daddf2;
+  background: #ffffff09;
+  border: 1px solid #56596f;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+}
+#newGame kbd { margin-left: 5px }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.08fr) minmax(356px, 1fr);
+  gap: clamp(16px, 1.65vw, 24px);
+}
+.panel, dialog {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 22px 60px #0002, inset 0 1px #ffffff03;
+  overflow: hidden;
+}
+.play {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: radial-gradient(ellipse at 50% 48%, #1b1f36aa, transparent 73%), var(--panel);
+}
+.progress {
+  padding: clamp(20px, 3.5vh, 34px) var(--space) 0;
+  font-variant-numeric: tabular-nums;
+}
+.pass { gap: 15px }
+.pass h2 { margin: 0; gap: .26em; align-items: baseline; font-size: 21px; line-height: 1.3; letter-spacing: -.03em }
+.pass h2 span:last-child { font-weight: 500; color: var(--muted); font-size: .83em }
+#meter { display: flex; gap: 5px }
+#meter span {
+  width: clamp(12px, 1.45vw, 21px);
+  height: 7px;
+  background: #373a52;
+  border-radius: 4px;
+}
+#meter .lit { background: var(--violet) }
+#meter .current { box-shadow: 0 0 12px #aa82ff70 }
+#sortedCount { gap: 7px; font-size: 15px; font-weight: 600; color: #a3d5ff }
+#sortedCount .icon { stroke-width: 2.2 }
+.arena {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  margin: 0 var(--space);
+  min-height: 338px;
+  --lift: 8px;
+  --float: 25px;
+  --width: 82%;
+}
+.plot {
+  container-type: size;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-44%);
+  width: 100%;
+  height: calc(18cqw + 22px);
+  border-bottom: 1px solid #585d7b;
+}
+#sortedCount::before {
+  content: "A = 1";
+  font: 600 13px var(--mono);
+  color: #c8cde6;
+  margin-right: 6px;
+  padding-right: 14px;
+  border-right: 1px solid #41455e;
+}
+.slot.in-prefix::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0 0;
+  background: linear-gradient(#72bbff0f, #72bbff27);
+}
+.slot.in-prefix:not(:has(+ .in-prefix))::after {
+  border-right: 1px dashed #8ecaff66;
+  border-top-right-radius: 9px;
+}
+.slot.in-prefix:first-child::after, .hole + .in-prefix::after { border-top-left-radius: 9px }
+.slot, .column {
+  position: absolute;
+  width: calc(100% / 7);
+  height: 100%;
+  bottom: 0;
+  left: 0;
+  text-align: center;
+}
+.slot.hole::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: var(--width);
+  height: 3px;
+  border-radius: 4px;
+  background: var(--gold);
+  box-shadow: 0 0 12px #ffda6555;
+}
+.index, .pointer {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  white-space: nowrap;
+  font: 500 clamp(13px, 2.16cqw, 16px)/1 var(--mono);
+  top: calc(100% + 14px);
+  color: var(--muted);
+}
+.in-prefix .index { color: #a6d6ff }
+.pointer {
+  color: var(--white);
+  top: calc(100% + 36px);
+  font-size: clamp(12px, 2cqw, 15px);
+  font-weight: 700;
+}
+.pointer:empty { display: none }
+.outer .pointer { color: var(--violet) }
+.pointer:not(:has(svg))::before {
+  content: "";
+  display: block;
+  margin: 0 auto 4px;
+  width: 0;
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom: 7px solid currentColor;
+}
+.pointer .icon { color: var(--blue) }
+.column {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  z-index: 1;
+}
+.shifting .column { transition: transform var(--slide) cubic-bezier(.37, .04, .2, 1) }
+.card {
+  position: relative;
+  width: var(--width);
+  aspect-ratio: 100 / 148;
+  margin-bottom: 10px;
+  border-radius: clamp(4px, 1.25cqw, 10px);
+  background: linear-gradient(145deg, #fff 30%, #f1f1fb);
+  box-shadow: inset 0 0 0 1px #fff, 0 5px 12px #06071552;
+  color: #19213c;
+  opacity: .82;
+  transition: opacity .2s, translate .25s, box-shadow .2s;
+}
+.card.red { color: #d7284c }
+.face { width: 100%; height: 100%; display: block; fill: currentColor }
+.face text { font: 700 25px Arial, sans-serif; text-anchor: middle }
+.mini { display: none }
+.ordered .card { opacity: 1 }
+.compare { --accent: #fff; z-index: 2 }
+.key { --accent: var(--gold); z-index: 3 }
+:is(.compare,.key) .card {
+  opacity: 1;
+  translate: 0 calc(-1 * var(--lift));
+  box-shadow: inset 0 2px #ffffff50, 0 0 0 3px #181a2c, 0 0 0 5px var(--accent),
+              0 4px 24px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.key .card { translate: 0 calc(-1 * var(--float)) }
+.tag {
+  position: absolute;
+  bottom: calc(100% + 19px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  gap: 5px;
+  background: var(--accent);
+  color: #121524;
+  font: 750 clamp(11px, 1.85cqw, 14px)/1.1 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.01em;
+  padding: 6px 10px 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.tag .icon { stroke-width: 2.5 }
+.tag .short { display: none }
+.tag::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--accent);
+}
+:is(.compare,.key) .tag { display: flex }
+.shifting .compare .tag { display: none }
+.shifting .key .card { animation: lift var(--slide) ease-in-out }
+@keyframes lift { 50% { transform: translateY(-21px) } }
+.placed .inserted .card { box-shadow: inset 0 2px #ffffff55, 0 0 0 3px var(--mint), 0 0 24px #50e4b040 }
+.resetting *, .resetting *::before { transition: none !important; animation: none !important }
+.decisions {
+  padding: clamp(17px, 2.9vh, 30px) var(--space) clamp(22px, 3.65vh, 34px);
+  border-top: 1px solid var(--rule);
+  background: #ffffff02;
+}
+.question {
+  margin: 0 0 clamp(17px, 2.5vh, 25px);
+  min-height: 36px;
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(18px, 1.65vw, 23px);
+  letter-spacing: -.028em;
+  line-height: 1.28;
+  font-weight: 600;
+}
+.question strong {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  margin: 0 .12em;
+  background: #ffffff15;
+  color: #fff;
+  border-radius: 8px;
+  line-height: 1;
+  font-weight: 750;
+}
+.question strong + strong { background: #ffce391c; color: var(--gold) }
+.question.wrong { color: var(--red); font-size: clamp(15px, 1.37vw, 19px) }
+.question.success { color: var(--mint) }
+.choices { gap: clamp(12px, 1.35vw, 20px) }
+.choices button {
+  flex: 1;
+  height: clamp(58px, 7.65vh, 71px);
+  gap: clamp(8px, 1vw, 14px);
+  font-size: clamp(18px, 1.63vw, 23px);
+  letter-spacing: -.025em;
+  font-weight: 750;
+  border: none;
+  border-radius: 14px;
+  padding: 0 5px 3px;
+  color: #131425;
+  box-shadow: inset 0 2px #ffffff40, inset 0 -4px #190d2826, 0 5px 14px #0002;
+}
+.choices .icon { stroke-width: 2.45 }
+.choices kbd {
+  width: 30px;
+  height: 28px;
+  background: #ffffff30;
+  border-color: #13142945;
+  color: inherit;
+  font-size: 16px;
+  margin-left: 4px;
+}
+#shift { background: linear-gradient(110deg, #ffb066, #ff9051) }
+#insert { background: linear-gradient(110deg, #5bebbb, #39daa5) }
+.choices button:disabled { filter: saturate(.62) brightness(.85) }
+.finished .choices button { filter: saturate(.5); opacity: .42 }
+.inspector {
+  font: 500 clamp(14px, 1.12vw, 16px)/1.4 var(--mono);
+  background: #131522;
+  min-width: 0;
+}
+.inspector section { padding: var(--section) var(--side) }
+.inspector section + section { border-top: 1px solid var(--rule) }
+.inspector h2 {
+  margin: 0 0 clamp(10px, 1.6vh, 16px);
+  color: var(--violet);
+  font: 700 13px/1.35 var(--mono);
+  letter-spacing: .115em;
+  text-transform: uppercase;
+  gap: 9px;
+}
+.inspector h2 .icon { width: 18px; height: 18px; stroke-width: 2 }
+dl, dd, ol { margin: 0 }
+.variables > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--line);
+}
+.variables dt { color: #dce0f5 }
+.variables small { font-size: .91em; color: #999fb9 }
+.variables dd { font-weight: 700 }
+#array { font-weight: 500; display: flex; color: var(--muted); white-space: pre }
+#array b { font-weight: 600; color: #e5e7fb; min-width: 1.1em; text-align: center }
+#array b.hole { color: var(--gold); background: #ffcf431a; border-radius: 4px }
+#array b.copied { text-decoration: line-through; text-decoration-thickness: 2px; color: #d2bb73 }
+#i { color: var(--violet) }
+#key, .code .k { color: var(--gold) }
+.counters { display: grid; grid-template-columns: 1.25fr 1fr 1fr }
+.counters div { display: grid; justify-items: center; gap: 3px }
+.counters div + div { border-left: 1px solid #323548 }
+.counters dd { grid-row: 1; font: 700 24px/1.12 var(--mono) }
+.counters dt { font-size: 13px; color: #b4b9d2 }
+#shifts { color: var(--orange) }
+#mistakes { color: var(--red) }
+.code-panel { container-type: inline-size }
+.code-tools, .languages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.code-tools {
+  margin: -5px 0 10px;
+  color: var(--violet);
+}
+.languages {
+  gap: 2px;
+  padding: 3px;
+  background: #0e101d;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.languages button {
+  min-height: 29px;
+  padding: 0 10px;
+  font: 600 13px/1 var(--mono);
+  color: #b5bad2;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+.languages button[aria-pressed="true"] {
+  color: #d4c5ff;
+  background: #372d5a;
+  box-shadow: inset 0 0 0 1px #ac8fff45;
+}
+.languages button:hover { color: white; background-color: #292c43 }
+.code {
+  list-style: none;
+  padding: 0;
+  counter-reset: line;
+  margin-inline: -10px;
+  color: #dfe1f7;
+  font-size: clamp(13px, 1.01vw, 14px);
+}
+.code li {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  min-height: var(--line);
+  border-radius: 5px;
+  counter-increment: line;
+}
+.code li::before {
+  content: counter(line);
+  color: #858aa6;
+  text-align: center;
+  width: 2.4em;
+  flex: none;
+}
+.code li[data-step="setup"] { color: #aeb4ce; counter-increment: none }
+.code li[data-step="setup"]::before { content: "" }
+.code code { font-family: inherit }
+.code .indent { letter-spacing: -.16em }
+.code b { color: #be9dff; font-weight: 600 }
+.code .num { color: #81ceff }
+.code li.active {
+  background: #ff95471c;
+  box-shadow: inset 3px 0 var(--orange);
+  color: #ffb573;
+}
+.code li.active *, .code li.active::before { color: inherit }
+@container (max-width: 300px) {
+  .code-tools { gap: 5px }
+  .languages button { padding-inline: 7px }
+  .code-panel .code { font-size: 12px }
+  .code .indent { letter-spacing: -.28em }
+}
+#result {
+  position: absolute;
+  z-index: 5;
+  inset: 14px -8px 10px;
+  width: calc(100% + 16px);
+  border: 1px solid #b09cfa36;
+  padding: 0;
+  flex-direction: column;
+  background: #0e1022b8;
+  backdrop-filter: blur(4px);
+  gap: 14px;
+  animation: appear .26s ease-out;
+}
+#result:focus-visible { outline-width: 2px; outline-offset: -2px }
+#result:hover, #result:active { transform: none }
+#result strong { font-size: clamp(38px, 8cqw, 54px); line-height: 1; letter-spacing: -.03em; font-weight: 700 }
+#stars { display: flex; gap: 10px; color: #5a5e77 }
+#stars svg { width: 42px; height: 42px; fill: currentColor }
+#stars svg:nth-child(2) { transform: translateY(-4px) scale(1.16) }
+#stars .earned { color: var(--gold); filter: drop-shadow(0 0 12px #ffca4b44) }
+#summary { gap: 15px; display: flex; font-size: 13px; color: #c2c7de; margin: 7px 0 }
+#summary b { display: block; color: white; font: bold 21px var(--mono) }
+.again { display: flex; align-items: center; gap: 8px; color: #cab8ff; font-size: 16px }
+@keyframes appear { from { opacity: 0 } }
+dialog {
+  width: min(440px, 92%);
+  padding: 26px;
+  color: var(--white);
+  overflow: auto;
+}
+dialog::backdrop { background: #060813b8; backdrop-filter: blur(5px) }
+dialog header { margin-bottom: 18px }
+dialog h2 { margin: 0; font-size: 25px; letter-spacing: -.035em }
+#closeHelp { min-width: 36px; min-height: 36px; padding: 0; border-radius: 9px }
+dialog p { color: #c1c6dc; margin: 14px 0; line-height: 1.55 }
+dialog p:last-child { margin-bottom: 0; font-size: 14px }
+dialog strong { color: var(--white) }
+dialog .keyText { color: var(--gold) }
+dialog .shiftText { color: var(--orange) }
+dialog .insertText { color: var(--mint) }
+dialog hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0 18px }
+@container (max-width: 570px) {
+  .face { display: none }
+  .mini { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 700 4.8cqw/1 Arial, sans-serif }
+  .mini svg { width: 52%; fill: currentColor }
+  .column .card { width: 76%; border-radius: 5px }
+  .tag { padding: 5px 7px; bottom: calc(100% + 16px) }
+}
+@container (max-width: 435px) {
+  .tag { font-size: 10px; padding: 5px; border-radius: 5px }
+  .tag .icon { display: none }
+  .pointer { font-size: 11px }
+  :is(.compare,.key) .card {
+    box-shadow: 0 0 0 2px #181a2c, 0 0 0 4px var(--accent), 0 0 16px #ffffff1f;
+  }
+}
+@container (max-width: 375px) {
+  .tag { padding-inline: 4px }
+  .tag .long { display: none }
+  .tag .short { display: inline }
+}
+@media (min-width: 951px) and (max-height: 760px) {
+  main { padding-block: 15px }
+  header { margin-bottom: 17px }
+  h1 { font-size: 39px }
+  :root { --section: 15px; --line: 21px }
+  .progress { padding-top: 20px }
+  .arena { min-height: 336px }
+  .decisions { padding-block: 15px 20px }
+  .question { margin-bottom: 14px }
+}
+@media (max-width: 950px) {
+  main { width: min(94%, 782px); padding-block: 24px }
+  .layout { grid-template-columns: 1fr }
+  .arena { flex: none; height: clamp(350px, 53vh, 470px) }
+  .inspector { display: grid; grid-template-columns: 1fr 1.15fr; --line: 24px }
+  .inspector section:last-child { grid-column: 2; grid-row: 1 / 3; border-top: 0; border-left: 1px solid var(--rule) }
+  .inspector section { --section: 18px }
+  .code li { min-height: 30px }
+}
+@media (max-width: 700px) {
+  :root { --space: 18px }
+  main { padding-block: 19px; width: min(94%, 570px) }
+  header { margin-bottom: 18px }
+  h1 { font-size: clamp(23px, 5.9vw, 33px); gap: .25em }
+  .actions { gap: 5px }
+  .actions button { font-size: 13px; min-height: 39px; padding: 0 10px; gap: 6px }
+  #how { padding: 0 5px; font-size: 17px }
+  #how span, #newGame kbd { display: none }
+  .panel { border-radius: 18px }
+  .pass { gap: 10px }
+  .pass h2 { font-size: 18px }
+  #meter { gap: 3px }
+  #meter span { width: 11px; height: 6px }
+  #sortedCount { font-size: 13px; gap: 5px }
+  .progress { padding-top: 18px }
+  .arena { height: clamp(292px, 36svh, 335px); min-height: 0 }
+  .decisions { padding-block: 13px 18px }
+  .question { min-height: 40px; font-size: 17px; margin-bottom: 12px }
+  .choices { gap: 10px }
+  .choices button { height: 54px; gap: 7px; font-size: clamp(15px, 3.9vw, 18px); border-radius: 11px }
+  .choices kbd { display: none }
+  .inspector { display: block; --side: 21px; --line: 25px }
+  .inspector section:last-child { border-left: 0; border-top: 1px solid var(--rule) }
+  .code { font-size: clamp(12px, 3.65vw, 14px) }
+  .code li { min-height: 25px }
+  #summary { font-size: 11px; gap: 9px }
+}
+@media (max-width: 400px) {
+  :root { --space: 13px }
+  #newGame .icon { display: none }
+  .pass { gap: 7px }
+  .pass h2 { font-size: 16px }
+  #meter span { width: 8px }
+  .arena { --width: 70% }
+  #sortedCount::before { font-size: 11px; padding-right: 7px; margin-right: 1px }
+  .column .card { width: 72% }
+  .question { font-size: 15px }
+  .inspector { --side: 15px }
+  .choices button { gap: 5px }
+  .counters dt { font-size: 12px }
+  #summary { display: grid; grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 400px) and (max-height: 600px) {
+  .arena { height: 295px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.3 7M3 4v7h7"/></symbol>
+    <symbol id="questionMark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9a2.64 2.64 0 1 1 4.25 2.2c-1.1.76-1.65 1.04-1.65 2.3m0 3h.01"/></symbol>
+    <symbol id="keyIcon" viewBox="0 0 24 24"><circle cx="15.8" cy="8.2" r="5.8"/><path d="m11.8 12.3-9.3 9.2m2.6-2.6 2.6 2.6m.3-5.6 2.6 2.6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M11 2.2a1.1 1.1 0 0 1 2 0l2.8 5.7 6.3.9a1.1 1.1 0 0 1 .6 1.9l-4.6 4.4 1.1 6.3a1.1 1.1 0 0 1-1.6 1.1L12 19.6l-5.6 2.9a1.1 1.1 0 0 1-1.6-1.1l1.1-6.3-4.6-4.4a1.1 1.1 0 0 1 .6-1.9l6.3-.9Z"/></symbol>
+  </defs>
+</svg>
+<main>
+  <header>
+    <h1>
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <g transform="rotate(-17 18 25)">
+          <rect x="5" y="7" width="26" height="36" rx="4" fill="#906cff"/>
+          <path d="m11 11 3 4-3 4-3-4z" fill="#ffdb75"/>
+        </g>
+        <g transform="rotate(12 30 24)">
+          <rect x="17" y="5" width="27" height="38" rx="4.5" fill="#c6afff" stroke="#19142e" stroke-width="2"/>
+          <path transform="translate(30.5 23.5) scale(.79)" fill="#302352" d="M0 -11 C-2 -7 -10 -3 -10 2 C-10 8 -4 9 -1 5 Q-1 9 -5 11 H5 Q1 9 1 5 C4 9 10 8 10 2 C10 -3 2 -7 0 -11Z"/>
+        </g>
+      </svg>
+      <span>Insertion <em>Sort</em></span>
+    </h1>
+    <div class="actions">
+      <button id="how" aria-label="How to play" aria-haspopup="dialog" aria-controls="help">
+        <svg class="icon" aria-hidden="true"><use href="#questionMark"/></svg><span>How to play</span>
+      </button>
+      <button id="newGame" aria-keyshortcuts="N" title="Start a new game (N)">
+        <svg class="icon" aria-hidden="true"><use href="#refresh"/></svg>New game <kbd aria-hidden="true">N</kbd>
+      </button>
+    </div>
+  </header>
+  <div class="layout">
+    <section class="panel play" id="play" aria-label="Insertion sort game">
+      <div class="progress">
+        <div class="pass">
+          <h2><span id="pass"></span> <span>of 6</span></h2>
+          <div id="meter" aria-hidden="true"></div>
+        </div>
+        <div id="sortedCount">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12 2.9 3 5.8-6"/></svg>
+          <span id="sorted"></span>
+        </div>
+      </div>
+      <div class="arena">
+        <div id="plot" class="plot" role="img" aria-label="Seven playing cards"></div>
+        <button id="result" hidden title="Play again">
+          <strong>Sorted!</strong>
+          <span id="stars" aria-hidden="true"></span>
+          <span id="summary"></span>
+          <span class="again"><svg class="icon" aria-hidden="true"><use href="#refresh"/></svg>Play again</span>
+        </button>
+      </div>
+      <div class="decisions">
+        <div id="question" class="question" role="status" aria-atomic="true"></div>
+        <div class="choices">
+          <button id="shift" aria-keyshortcuts="S">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h13m-6-6 6 6-6 6m10-13v14"/></svg>
+            Shift right <kbd aria-hidden="true">S</kbd>
+          </button>
+          <button id="insert" aria-keyshortcuts="I">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M4 20h16"/></svg>
+            Insert key <kbd aria-hidden="true">I</kbd>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel inspector" aria-label="Live algorithm state">
+      <section>
+        <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H8a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h1m6-18h1a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-1"/></svg>Variables</h2>
+        <dl class="variables">
+          <div><dt>arr</dt><dd id="array"></dd></div>
+          <div><dt>n <small>(length)</small></dt><dd id="n">7</dd></div>
+          <div><dt>i <small>(pass)</small></dt><dd id="i"></dd></div>
+          <div><dt>j <small>(pointer)</small></dt><dd id="j"></dd></div>
+          <div><dt>arr[j]</dt><dd id="current"></dd></div>
+          <div><dt>key</dt><dd id="key"></dd></div>
+        </dl>
+      </section>
+      <section>
+        <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m7 10V4m7 16v-6" stroke-width="3.4"/></svg>Counters</h2>
+        <dl class="counters">
+          <div><dt>Comparisons</dt><dd id="comparisons">0</dd></div>
+          <div><dt>Shifts</dt><dd id="shifts">0</dd></div>
+          <div><dt>Mistakes</dt><dd id="mistakes">0</dd></div>
+        </dl>
+      </section>
+      <section class="code-panel" aria-label="Insertion sort code">
+        <div class="code-tools">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></svg>
+          <div class="languages" role="group" aria-label="Code language">
+            <button id="pseudo" aria-controls="algorithm" aria-pressed="true">Pseudocode</button>
+            <button id="python" aria-controls="algorithm" aria-pressed="false">Python</button>
+          </div>
+        </div>
+        <ol class="code" id="algorithm"></ol>
+      </section>
+    </aside>
+  </div>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <header>
+    <h2 id="helpTitle">How to play</h2>
+    <button id="closeHelp" aria-label="Close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  </header>
+  <p>Sort the cards from ace (1) to 7. Ignore the suits. Each pass picks up one card, the <strong class="keyText">key</strong>, and inserts it into the sorted hand on the left.</p>
+  <p><strong class="shiftText">Shift right</strong> <kbd>S</kbd> if the white-outlined card is higher than the key. Compare again one place to the left.</p>
+  <p><strong class="insertText">Insert key</strong> <kbd>I</kbd> if the white-outlined card is lower than or equal to the key. The key drops into the gap. At the far left it drops in automatically.</p>
+  <p>A shift copies a value to the right. The crossed-out copy in <code>arr</code> marks the gap where the key is hovering.</p>
+  <hr>
+  <p>Finish with no mistakes for three stars, one or two mistakes for two stars, or more for one star. Press <kbd>N</kbd> to reshuffle anytime.</p>
+</dialog>
+<script>
+"use strict";
+
+const n = 7;
+const values = Array.from({length: n}, (_, index) => index + 1);
+const suits = ["spade", "heart", "club", "diamond", "spade", "heart", "club"];
+const symbols = {
+  spade: "M0 -11 C-2 -7 -10 -3 -10 2 C-10 8 -4 9 -1 5 Q-1 9 -5 11 H5 Q1 9 1 5 C4 9 10 8 10 2 C10 -3 2 -7 0 -11Z",
+  heart: "M0 10 C-3 6 -10 1 -10 -4 C-10 -11 -3 -12 0 -6 C3 -12 10 -11 10 -4 C10 1 3 6 0 10Z",
+  club: "M-4 -2 A5.5 5.5 0 1 1 4 -2 A5.4 5.4 0 1 1 1 5 Q1 9 5 11 H-5 Q-1 9 -1 5 A5.4 5.4 0 1 1 -4 -2Z",
+  diamond: "M0 -12 9 0 0 12 -9 0Z"
+};
+const pipPositions = [
+  [[50,74]],
+  [[50,30],[50,118]],
+  [[50,30],[50,74],[50,118]],
+  [[33,30],[67,30],[33,118],[67,118]]
+];
+pipPositions.push([...pipPositions[3], [50,74]]);
+pipPositions.push([...pipPositions[3], [33,74], [67,74]]);
+pipPositions.push([...pipPositions[5], [50,52]]);
+
+function cardFace(value, suit) {
+  const rank = value === 1 ? "A" : value;
+  const path = `<path d="${symbols[suit]}"/>`;
+  const corner = `<text x="13" y="25">${rank}</text><g transform="translate(13 36) scale(.6)">${path}</g>`;
+  const pips = pipPositions[value - 1].map(([x, y]) =>
+    `<g transform="translate(${x} ${y}) rotate(${y > 74 ? 180 : 0}) scale(${value === 1 ? 2.25 : .88})">${path}</g>`
+  ).join("");
+  return `<svg class="face" viewBox="0 0 100 148">${corner}${pips}<g transform="rotate(180 50 74)">${corner}</g></svg>
+    <span class="mini">${rank}<svg viewBox="-12 -12 24 24">${path}</svg></span>`;
+}
+const $ = id => document.getElementById(id);
+const play = $("play");
+const question = $("question");
+const result = $("result");
+const listings = {
+  pseudo: `n ← length(arr)
+for i ← 1 to n - 1:
+  key ← arr[i]
+  j ← i - 1
+  while j ≥ 0 and arr[j] > key:
+    arr[j + 1] ← arr[j]
+    j ← j - 1
+  arr[j + 1] ← key
+return arr`,
+  python: `def insertion_sort(arr):
+    for i in range(1, len(arr)):
+        key = arr[i]
+        j = i - 1
+        while j >= 0 and arr[j] > key:
+            arr[j + 1] = arr[j]
+            j -= 1
+        arr[j + 1] = key
+    return arr`
+};
+// Both listings share the same rows so switching languages preserves the active step.
+const steps = ["setup", "loop", "pick", "pointer", "compare", "shift", "decrement", "insert", "done"];
+const codeLines = steps.map(step => {
+  const line = document.createElement("li");
+  line.dataset.step = step;
+  line.append(document.createElement("code"));
+  $("algorithm").append(line);
+  return line;
+});
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+
+let arr = [], i, j, key, comparisons, shifts, mistakes;
+let phase, timer, shakes = [];
+
+function add(parent, className, html) {
+  const element = document.createElement("div");
+  element.className = className;
+  element.innerHTML = html;
+  parent.append(element);
+  return element;
+}
+
+// Slots stay still. Each playing card keeps its own element as it moves.
+const slots = values.map((_, index) => {
+  const slot = add($("plot"), "slot", `<span class="index">${index}</span><span class="pointer"></span>`);
+  slot.style.transform = `translateX(${index * 100}%)`;
+  return slot;
+});
+const columns = values.map((value, index) => {
+  const suit = suits[index];
+  const red = suit === "heart" || suit === "diamond";
+  const column = add($("plot"), "column",
+    `<div class="card${red ? " red" : ""}">${cardFace(value, suit)}<span class="tag"></span></div>`);
+  column.dataset.value = value;
+  return column;
+});
+$("meter").innerHTML = "<span></span>".repeat(n - 1);
+
+function inversionCount(list) {
+  let count = 0;
+  for (let a = 0; a < n; a++) {
+    for (let b = a + 1; b < n; b++) {
+      if (list[a] > list[b]) count++;
+    }
+  }
+  return count;
+}
+
+function shuffle(previous) {
+  const list = values.slice();
+  do {
+    for (let end = n - 1; end > 0; end--) {
+      const pick = Math.floor(Math.random() * (end + 1));
+      [list[pick], list[end]] = [list[end], list[pick]];
+    }
+  } while (inversionCount(list) < 8 || list.every((value, index) => value === previous[index]));
+  return list;
+}
+
+function showCode(language) {
+  for (const name of Object.keys(listings)) {
+    $(name).setAttribute("aria-pressed", String(language === name));
+  }
+  $("algorithm").setAttribute("aria-label", $(language).textContent);
+  listings[language].split("\n").forEach((source, index) => {
+    const code = codeLines[index].firstChild;
+    code.textContent = source;
+    code.innerHTML = code.innerHTML
+      .replace(/^( +)/, '<span class="indent">$1</span>')
+      .replace(/\b(def|for|in|to|while|and|return)\b/g, "<b>$1</b>")
+      .replace(/\b(key)\b/g, '<span class="k">$1</span>')
+      .replace(/\b(\d+|len|length|range)\b/g, '<span class="num">$1</span>');
+  });
+}
+
+function highlight(step) {
+  codeLines.forEach(row => {
+    const active = row.dataset.step === step;
+    row.classList.toggle("active", active);
+    if (active) row.setAttribute("aria-current", "step");
+    else row.removeAttribute("aria-current");
+  });
+}
+
+function showMessage(html, kind = "") {
+  question.className = "question " + kind;
+  question.innerHTML = `<span>${html}</span>`;
+}
+
+function drawBoard() {
+  const done = phase === "finished";
+  const holding = !done && phase !== "placed" && key !== null;
+  const sorted = done ? n : phase === "placed" ? i + 1 : i;
+  // During the copy, j still names the source. The pointer moves after the slide.
+  const gap = !holding ? -1 : j === null ? i : phase === "shifting" ? j : j + 1;
+  const compareAt = phase === "shifting" ? j + 1 : (phase === "comparing" || phase === "pointer") ? j : -1;
+  const pass = Math.min(i, n - 1);
+  play.classList.toggle("shifting", phase === "shifting");
+  play.classList.toggle("placed", phase === "placed");
+  play.classList.toggle("finished", done);
+  $("pass").textContent = "Pass " + pass;
+  Array.from($("meter").children).forEach((segment, index) => {
+    segment.classList.toggle("lit", index < pass);
+    segment.classList.toggle("current", index === pass - 1 && !done);
+  });
+  $("sorted").textContent = sorted + " sorted";
+  $("shift").disabled = $("insert").disabled = phase !== "comparing";
+
+  // arr stores the actual copies made by insertion sort. Draw the saved key
+  // above the next write position so each number appears only once on the plot.
+  const display = arr.slice();
+  if (holding) display[gap] = key;
+  $("plot").setAttribute("aria-label", "Cards from left to right: " + display.join(", ") +
+    ". " + sorted + " sorted." + (holding ? " Holding key " + key + " above index " + gap + "." : ""));
+  display.forEach((value, index) => {
+    const column = columns[value - 1];
+    column.style.transform = `translateX(${index * 100}%)`;
+    const inOrder = index !== gap && (index < sorted || (holding && index === i));
+    column.classList.toggle("ordered", inOrder);
+    column.classList.toggle("compare", index === compareAt);
+    column.classList.toggle("key", index === gap);
+    column.classList.toggle("inserted", phase === "placed" && index === j + 1);
+    column.querySelector(".tag").innerHTML = index === gap ? icon("keyIcon") + "Key" :
+      index === compareAt ? '<span class="long">Compare</span><span class="short">Check</span>' : "";
+
+    const slot = slots[index];
+    slot.classList.toggle("in-prefix", inOrder);
+    slot.classList.toggle("hole", index === gap);
+    slot.classList.toggle("outer", index === i);
+    const pointer = slot.querySelector(".pointer");
+    if (done) pointer.innerHTML = icon("lock");
+    else if (index === i) pointer.textContent = "i = " + i;
+    else if (index === j) pointer.textContent = "j = " + j;
+    else pointer.textContent = "";
+  });
+
+  $("array").innerHTML = "[" + arr.map((value, index) => {
+    if (index !== gap) return `<b>${value}</b>`;
+    return index === i ? `<b class="hole">${value}</b>` :
+      `<b class="hole copied" title="Open slot under the key">${value}</b>`;
+  }).join(", ") + "]";
+  $("i").textContent = done ? "–" : i;
+  $("j").textContent = done || j === null ? "–" : j;
+  $("current").textContent = done || j === null || j < 0 ? "–" : arr[j];
+  $("key").textContent = done || key === null ? "–" : key;
+  $("comparisons").textContent = comparisons;
+  $("shifts").textContent = shifts;
+  $("mistakes").textContent = mistakes;
+}
+
+function compare() {
+  phase = "comparing";
+  highlight("compare");
+  drawBoard();
+  showMessage(`Is <strong>${arr[j]}</strong> greater than the key <strong>${key}</strong>?`);
+}
+
+function startPass() {
+  key = j = null;
+  phase = "loop";
+  highlight("loop");
+  drawBoard();
+  showMessage(`Pass ${i} begins at index <strong>${i}</strong>`);
+  pauseThen(() => {
+    key = arr[i];
+    phase = "pick";
+    highlight("pick");
+    drawBoard();
+    showMessage(`Pick up <strong>${key}</strong> as the key`);
+    pauseThen(() => {
+      j = i - 1;
+      phase = "pointer";
+      highlight("pointer");
+      drawBoard();
+      showMessage(`Look one place left at index <strong>${j}</strong>`);
+      pauseThen(compare, 390);
+    }, 410);
+  }, 410);
+}
+
+function pauseThen(callback, milliseconds) {
+  if (reducedMotion.matches) callback();
+  else timer = setTimeout(callback, milliseconds);
+}
+
+function insertKey() {
+  arr[j + 1] = key;
+  phase = "placed";
+  highlight("insert");
+  drawBoard();
+  const message = j < 0 ? `${key} goes at the start.` : `${key} inserted at index ${j + 1}.`;
+  showMessage(message, "success");
+  pauseThen(() => {
+    i++;
+    if (i === n) finish();
+    else startPass();
+  }, 640);
+}
+
+function shiftRight() {
+  arr[j + 1] = arr[j];
+  shifts++;
+  phase = "shifting";
+  highlight("shift");
+  drawBoard();
+  showMessage(`Shifting <strong>${arr[j]}</strong> right for key <strong>${key}</strong>`);
+  pauseThen(() => {
+    j--;
+    phase = "decrementing";
+    highlight("decrement");
+    drawBoard();
+    pauseThen(() => {
+      if (j < 0) insertKey();
+      else compare();
+    }, 210);
+  }, 380);
+}
+
+function stopShaking() {
+  for (const animation of shakes) animation.cancel();
+  shakes = [];
+}
+
+function answer(wantsShift) {
+  if (phase !== "comparing" || $("help").open) return;
+  stopShaking();
+  const value = arr[j];
+  if (wantsShift !== (value > key)) {
+    $("mistakes").textContent = ++mistakes;
+    showMessage(value > key
+      ? `${value} &gt; ${key}. Shift ${value} right to make room for ${key}.`
+      : `${value} &lt; ${key}. Insert ${key} just after ${value}.`, "wrong");
+    if (!reducedMotion.matches) {
+      shakes = [value, key].map(number => columns[number - 1].firstChild.animate(
+        { transform: ["translateX(0)", "translateX(-6px)", "translateX(5px)",
+                      "translateX(-4px)", "translateX(3px)", "translateX(0)"] }, 300));
+    }
+    return;
+  }
+  comparisons++;
+  if (wantsShift) shiftRight();
+  else insertKey();
+}
+
+function finish() {
+  phase = "finished";
+  drawBoard();
+  highlight("done");
+  const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+  $("stars").innerHTML = [1, 2, 3].map(rank =>
+    `<svg class="${rank <= stars ? "earned" : ""}" viewBox="0 0 24 24"><use href="#star"/></svg>`
+  ).join("");
+  $("summary").innerHTML = [
+    [n - 1, "Passes"], [comparisons, "Comparisons"], [shifts, "Shifts"], [mistakes, "Mistakes"]
+  ].map(([value, label]) => `<span><b>${value}</b>${label}</span>`).join("");
+  result.setAttribute("aria-label", `Sorted! ${stars} of 3 stars. ${n - 1} passes, ${comparisons} comparisons, ${shifts} shifts, ${mistakes} mistakes. Play again.`);
+  result.hidden = false;
+  showMessage(stars === 3 ? "Perfect run!" : "All seven cards are in order.", "success");
+  if (!$("help").open) result.focus({preventScroll: true});
+}
+
+function newGame() {
+  clearTimeout(timer);
+  stopShaking();
+  if ($("help").open) $("help").close();
+  const replay = document.activeElement === result;
+  result.hidden = true;
+  arr = shuffle(arr);
+  i = 1;
+  comparisons = shifts = mistakes = 0;
+  play.classList.add("resetting");
+  startPass();
+  // Commit the new positions before re-enabling slide transitions.
+  void play.offsetWidth;
+  play.classList.remove("resetting");
+  if (replay) $("shift").focus({preventScroll: true});
+}
+
+$("pseudo").onclick = () => showCode("pseudo");
+$("python").onclick = () => showCode("python");
+showCode("pseudo");
+$("shift").onclick = () => answer(true);
+$("insert").onclick = () => answer(false);
+$("newGame").onclick = result.onclick = newGame;
+$("how").onclick = () => $("help").showModal();
+$("closeHelp").onclick = () => $("help").close();
+$("help").onclick = event => {
+  const rect = $("help").getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom) $("help").close();
+};
+document.addEventListener("keydown", event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  switch (event.key.toLowerCase()) {
+    case "s": answer(true); break;
+    case "i": answer(false); break;
+    case "n": newGame(); break;
+  }
+});
+newGame();
+</script>
+</body>
+</html>
